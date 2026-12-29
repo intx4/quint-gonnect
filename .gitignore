@@ -1,0 +1,6 @@
+# Coverage reports of go test
+coverage.out
+coverage.html
+
+# Tools installed by scripts/lint.sh
+.bin/
