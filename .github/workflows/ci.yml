@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The version that the generated code in this repository was made with.
+  QUINT_VERSION: "0.35.0"
+
+jobs:
+  lint:
+    name: Vet and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          # The root module has no go.sum. The path of each job adds a file of its
+          # own, because jobs with the same key would share one cache.
+          cache-dependency-path: |
+            go.mod
+            examples/mongolock/go.sum
+            scripts/lint.sh
+      # The script pins the linter and the Go version, here and locally.
+      - name: Install golangci-lint
+        run: ./scripts/lint.sh install
+      - name: Vet and lint
+        run: ./scripts/lint.sh
+
+  generated:
+    name: Generated code is fresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.mod
+            examples/mongolock/go.sum
+            scripts/check-generated.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install quint
+        run: npm install --global @informalsystems/quint@${QUINT_VERSION}
+      - name: Regenerate and compare
+        run: ./scripts/check-generated.sh
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.mod
+            examples/mongolock/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install quint
+        run: npm install --global @informalsystems/quint@${QUINT_VERSION}
+      - name: Test
+        run: >
+          go test -race -covermode=atomic -coverprofile=coverage.out
+          -coverpkg=.,./replay/...,./internal/...,./cmd/... ./...
+      # A module of its own, so ./... above does not reach it. It starts MongoDB
+      # in Docker.
+      - name: Test examples/mongolock
+        run: cd examples/mongolock && go test -race ./...
+      - name: Coverage report
+        if: always()
+        run: |
+          go tool cover -func=coverage.out | tail -n 1
+          go tool cover -html=coverage.out -o coverage.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: |
+            coverage.out
+            coverage.html
+          retention-days: 7

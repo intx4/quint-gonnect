@@ -1,0 +1,5 @@
+# Output of a probe that was run by hand in this directory
+*mbttest/
+*.itf.json
+gen.out
+test.out
