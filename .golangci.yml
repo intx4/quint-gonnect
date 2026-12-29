@@ -1,0 +1,14 @@
+version: "2"
+
+# Default linters. The file also stops a config outside the repository from
+# applying.
+linters:
+  exclusions:
+    presets:
+      # Unchecked errors of deferred Close and RemoveAll calls on cleanup paths.
+      - std-error-handling
+
+issues:
+  # Report every finding, not the first few of each kind.
+  max-issues-per-linter: 0
+  max-same-issues: 0

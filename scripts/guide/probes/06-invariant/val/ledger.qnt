@@ -1,0 +1,9 @@
+module ledger {
+  var total: int
+
+  action init = total' = 0
+  action add = { nondet amount = 1.to(3).oneOf() total' = total + amount }
+  action step = any { add }
+
+  val withinLimit = total <= 5
+}

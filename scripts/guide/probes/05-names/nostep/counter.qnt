@@ -1,0 +1,5 @@
+module counter {
+  var n: int
+  action init = n' = 0
+  action increment = n' = n + 1
+}

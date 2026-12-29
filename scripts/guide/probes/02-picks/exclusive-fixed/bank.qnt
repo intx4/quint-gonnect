@@ -1,0 +1,12 @@
+module bank {
+  var open: bool
+  var ann: int
+  var bob: int
+  action init = all { open' = true, ann' = 0, bob' = 0 }
+  action pay = all {
+    open' = not(open),
+    if (open) { nondet toAnn = 1.to(9).oneOf() ann' = ann + toAnn } else ann' = ann,
+    if (open) bob' = bob else { nondet toBob = 1.to(9).oneOf() bob' = bob + toBob },
+  }
+  action step = any { pay }
+}
